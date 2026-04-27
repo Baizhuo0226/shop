@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.example.yuxi_shop.mapper.CartImpl">
+    <insert id="addCart">
+        insert into cart(shop_id,user_id,average_price , shop_name)
+        values (#{cart.shop_id} , #{cart.user_id} , #{cart.average_price} , #{cart.shop_name})
+    </insert>
+    <update id="removeCart">
+        delete from cart where cart_id = #{cart_id}
+    </update>
+    <select id="getCartByUserId" resultType="com.example.yuxi_shop.domain.Cart">
+        select * from cart where user_id = #{user_id}
+    </select>
+</mapper>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能客服 - 雨曦商城</title>
+    <link rel="icon" href="/project.png">
+    <link rel="stylesheet" href="/css/ai.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+<header class="header">
+    <div class="container">
+        <div class="logo">
+            <h1><i class="fas fa-robot"></i> 智能客服</h1>
+        </div>
+        <nav class="nav">
+            <button class="back-btn" onclick="goBack()">
+                <i class="fas fa-arrow-left"></i> 返回商城
+            </button>
+        </nav>
+    </div>
+</header>
+
+<main class="chat-main">
+    <div class="chat-container">
+        <div class="chat-header-info">
+            <i class="fas fa-headset"></i>
+            <div>
+                <h3>雨曦智能助手</h3>
+                <p class="status">在线 | 随时为您服务</p>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot-message">
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-content">
+                    <div class="message-bubble">
+                        <p>您好！我是雨曦商城的智能客服助手 👋</p>
+                        <p>我可以帮您：</p>
+                        <ul>
+                            <li>🔍 推荐优质店铺和美食</li>
+                            <li>💰 查询优惠券信息</li>
+                            <li>📦 了解订单状态</li>
+                            <li>❓ 解答各类问题</li>
+                        </ul>
+                        <p>请问有什么可以帮您的吗？</p>
+                    </div>
+                    <span class="message-time">刚刚</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="quick-questions">
+            <p class="quick-title"><i class="fas fa-lightbulb"></i> 猜你想问：</p>
+            <div class="quick-list">
+                <button class="quick-btn" onclick="sendQuickQuestion('有哪些推荐的店铺？')">
+                    <i class="fas fa-store"></i> 推荐店铺
+                </button>
+                <button class="quick-btn" onclick="sendQuickQuestion('有什么优惠活动？')">
+                    <i class="fas fa-tags"></i> 优惠活动
+                </button>
+                <button class="quick-btn" onclick="sendQuickQuestion('附近有哪些美食？')">
+                    <i class="fas fa-hamburger"></i> 美食推荐
+                </button>
+                <button class="quick-btn" onclick="sendQuickQuestion('如何查看我的订单？')">
+                    <i class="fas fa-receipt"></i> 查询订单
+                </button>
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <div class="input-wrapper">
+                <textarea
+                        class="chat-input"
+                        id="chatInput"
+                        placeholder="请输入您的问题..."
+                        rows="1"
+                        onkeypress="handleKeyPress(event)"
+                ></textarea>
+                <button class="clear-btn" onclick="clearChat()" title="清空对话">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+                <button class="send-btn" onclick="sendMessage()" id="sendBtn">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    let isWaiting = false;
+
+    function goBack() {
+        window.location.href = '/shop/main';
+    }
+
+    function handleKeyPress(event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            sendMessage();
+        }
+    }
+
+    function sendQuickQuestion(question) {
+        chatInput.value = question;
+        sendMessage();
+    }
+
+    function getCurrentTime() {
+        const now = new Date();
+        return now.getHours().toString().padStart(2, '0') + ':' +
+            now.getMinutes().toString().padStart(2, '0');
+    }
+
+    function addMessage(content, isUser) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+
+        if (isUser) {
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    <div class="message-bubble user-bubble">
+                        <p>${escapeHtml(content)}</p>
+                    </div>
+                    <span class="message-time">${getCurrentTime()}</span>
+                </div>
+                <div class="message-avatar user-avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+            `;
+        } else {
+            messageDiv.innerHTML = `
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-content">
+                    <div class="message-bubble">
+                        ${formatBotResponse(content)}
+                    </div>
+                    <span class="message-time">${getCurrentTime()}</span>
+                </div>
+            `;
+        }
+
+        chatMessages.appendChild(messageDiv);
+        scrollToBottom();
+    }
+
+    function showTypingIndicator() {
+        const typingDiv = document.createElement('div');
+        typingDiv.className = 'message bot-message';
+        typingDiv.id = 'typingIndicator';
+        typingDiv.innerHTML = `
+            <div class="message-avatar">
+                <i class="fas fa-robot"></i>
+            </div>
+            <div class="message-content">
+                <div class="message-bubble typing-bubble">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+        `;
+        chatMessages.appendChild(typingDiv);
+        scrollToBottom();
+    }
+
+    function hideTypingIndicator() {
+        const indicator = document.getElementById('typingIndicator');
+        if (indicator) {
+            indicator.remove();
+        }
+    }
+
+    async function sendMessage() {
+        const message = chatInput.value.trim();
+        if (!message || isWaiting) return;
+
+        addMessage(message, true);
+        chatInput.value = '';
+        isWaiting = true;
+        sendBtn.disabled = true;
+
+        showTypingIndicator();
+
+        try {
+            const response = await fetch(`/shop/ai?prompt=${encodeURIComponent(message)}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            hideTypingIndicator();
+
+            if (response.ok) {
+                const data = await response.text();
+                addMessage(data, false);
+            } else {
+                addMessage('抱歉，服务暂时不可用，请稍后重试。', false);
+            }
+        } catch (error) {
+            hideTypingIndicator();
+            console.error('Error:', error);
+            addMessage('网络错误，请检查网络连接后重试。', false);
+        } finally {
+            isWaiting = false;
+            sendBtn.disabled = false;
+            chatInput.focus();
+        }
+    }
+
+    function clearChat() {
+        if (confirm('确定要清空所有对话记录吗？')) {
+            chatMessages.innerHTML = `
+                <div class="message bot-message">
+                    <div class="message-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-bubble">
+                            <p>对话已清空。有什么可以帮您的吗？</p>
+                        </div>
+                        <span class="message-time">${getCurrentTime()}</span>
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function formatBotResponse(text) {
+        text = escapeHtml(text);
+        text = text.replace(/\n/g, '<br>');
+        text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        return `<p>${text}</p>`;
+    }
+
+    chatInput.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 150) + 'px';
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        chatInput.focus();
+        console.log('智能客服初始化完成');
+    });
+</script>
+</body>
+</html>

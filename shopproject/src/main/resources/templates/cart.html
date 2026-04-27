@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的购物车 - 雨曦商城</title>
+    <link rel="icon" href="/project.png">
+    <link rel="stylesheet" href="/css/cart.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+<!-- 顶部导航栏 -->
+<header class="header">
+    <div class="container">
+        <div class="logo">
+            <h1><i class="fas fa-shopping-cart"></i> 我的购物车</h1>
+        </div>
+        <nav class="nav">
+            <button class="back-btn" onclick="goBack()">
+                <i class="fas fa-arrow-left"></i> 返回
+            </button>
+            <span class="welcome" th:text="'欢迎您，' + ${username}"></span>
+        </nav>
+    </div>
+</header>
+
+<!-- 主要内容区域 -->
+<main class="main-content">
+    <div class="container">
+        <!-- 购物车列表 -->
+        <section class="cart-section" th:if="${carts != null}">
+            <div class="cart-header">
+                <div class="select-all">
+                    <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                    <label for="selectAll">全选</label>
+                </div>
+                <div class="cart-info-header">
+                    <span>商铺信息</span>
+                </div>
+                <div class="cart-price-header">
+                    <span>人均价格</span>
+                </div>
+                <div class="cart-action-header">
+                    <span>操作</span>
+                </div>
+            </div>
+
+            <div class="cart-list" id="cartList">
+                <div class="cart-item" th:each="cart : ${carts}" th:data-cart-id="${cart.cart_id}">
+                    <div class="item-select">
+                        <input type="checkbox" class="cart-checkbox" onchange="toggleCartItem(this)">
+                    </div>
+                    <div class="item-info">
+                        <div class="shop-info">
+                            <h3 class="shop-name" th:text="${cart.shop_name} ?: '商铺名称'">商铺名称</h3>
+                        </div>
+                    </div>
+                    <div class="item-price">
+                        <span class="price-label">人均：</span>
+                        <span class="price-value" th:text="'¥' + ${cart.average_price}">¥0</span>
+                    </div>
+                    <div class="item-action">
+                        <button class="remove-btn" onclick="removeFromCart(this)" th:data-cart-id="${cart.cart_id}">
+                            <i class="fas fa-trash"></i> 删除
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 结算栏 -->
+<!--            <div class="cart-footer">-->
+<!--                <div class="selected-info">-->
+<!--                    <span>已选 <strong id="selectedCount" th:text="${selectedCount} ?: 0">0</strong> 件商品</span>-->
+<!--                </div>-->
+<!--                <div class="total-price">-->
+<!--                    <span>总计：</span>-->
+<!--                    <span class="price" id="totalPrice" th:text="'¥' + ${totalPrice} ?: '0'">¥0</span>-->
+<!--                </div>-->
+<!--                <button class="checkout-btn" onclick="checkout()">-->
+<!--                    <i class="fas fa-receipt"></i> 去结算-->
+<!--                </button>-->
+<!--            </div>-->
+        </section>
+
+        <!-- 空购物车提示 -->
+        <section class="empty-cart" th:if="${carts == null or #lists.isEmpty(carts)}">
+            <div class="empty-cart-icon">
+                <i class="fas fa-shopping-cart"></i>
+            </div>
+            <h2>购物车还是空的</h2>
+            <p>快去挑选心仪的商品吧！</p>
+            <button class="go-shopping-btn" onclick="goShopping()">
+                <i class="fas fa-store"></i> 去逛逛
+            </button>
+        </section>
+    </div>
+</main>
+
+<!-- 底部 -->
+<footer class="footer">
+    <div class="container">
+        <p>© 2026 雨曦商城 版权所有</p>
+        <p>发现美好生活，享受品质服务</p>
+    </div>
+</footer>
+
+<script>
+    // 返回上一页
+    function goBack() {
+        window.location.href = '/shop/home' ;
+    }
+
+    // 去购物
+    function goShopping() {
+        window.location.href = '/shop/main';
+    }
+
+    // 全选/取消全选
+    function toggleSelectAll() {
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const checkboxes = document.querySelectorAll('.cart-checkbox');
+
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = selectAllCheckbox.checked;
+            toggleCartItem(checkbox);
+        });
+    }
+
+    // 选择/取消选择单个商品
+    function toggleCartItem(checkbox) {
+        const cartItem = checkbox.closest('.cart-item');
+        const priceElement = cartItem.querySelector('.price-value');
+        const price = parseFloat(priceElement.textContent.replace('¥', '')) || 0;
+
+        if (checkbox.checked) {
+            cartItem.classList.add('selected');
+        } else {
+            cartItem.classList.remove('selected');
+        }
+
+        updateTotal();
+    }
+
+    // 更新总计
+    function updateTotal() {
+        const selectedCheckboxes = document.querySelectorAll('.cart-checkbox:checked');
+        let totalCount = 0;
+        let totalPrice = 0;
+
+        selectedCheckboxes.forEach(checkbox => {
+            const cartItem = checkbox.closest('.cart-item');
+            const priceElement = cartItem.querySelector('.price-value');
+            const price = parseFloat(priceElement.textContent.replace('¥', '')) || 0;
+
+            totalCount++;
+            totalPrice += price;
+        });
+
+        document.getElementById('selectedCount').textContent = totalCount;
+        document.getElementById('totalPrice').textContent = '¥' + totalPrice;
+    }
+
+    // 从购物车删除
+    function removeFromCart(button) {
+        const cart_id = button.getAttribute('data-cart-id');
+        const cartItem = button.closest('.cart-item');
+        const body = {
+            cart_id: cart_id
+        }
+        if (confirm('确定要删除这个商品吗？')) {
+            fetch('/shop/removeFromCart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(body)
+            }).then(()=>{
+                window.location.href = '/shop/cart'
+            }).catch(error => {
+                    console.error('Error:', error);
+                    alert('网络错误，请稍后再试');
+                });
+        }
+    }
+
+    // 去结算
+    function checkout() {
+        const selectedCheckboxes = document.querySelectorAll('.cart-checkbox:checked');
+
+        if (selectedCheckboxes.length === 0) {
+            alert('请至少选择一件商品');
+            return;
+        }
+
+        const cartIds = [];
+        selectedCheckboxes.forEach(checkbox => {
+            const cartItem = checkbox.closest('.cart-item');
+            const cartId = cartItem.getAttribute('data-cart-id');
+            cartIds.push(cartId);
+        });
+
+        console.log('准备结算的购物车 ID:', cartIds);
+        alert('跳转到结算页面，共 ' + cartIds.length + ' 件商品');
+        // TODO: 跳转到结算页面
+        // window.location.href = '/shop/checkout?cartIds=' + cartIds.join(',');
+    }
+
+    // 页面加载完成后
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('购物车页面加载完成');
+
+        // 初始化总计
+        updateTotal();
+    });
+</script>
+</body>
+</html>

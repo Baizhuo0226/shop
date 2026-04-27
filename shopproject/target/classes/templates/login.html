@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>雨曦商城 - 登录</title>
+    <link rel="icon" href="/project.png">
+    <link rel="stylesheet" href="/css/login.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+<div class="login-container">
+    <div class="login-header">
+        <h1>欢迎登录</h1>
+        <p>雨曦商城 - 发现美好生活</p>
+    </div>
+
+    <div class="login-type-switch">
+        <button type="button" id="smsLoginBtn" class="switch-btn active" onclick="switchLoginType('sms')">验证码登录</button>
+        <button type="button" id="passwordLoginBtn" class="switch-btn" onclick="switchLoginType('password')">密码登录</button>
+    </div>
+
+    <div>
+        <p style="color: red ; text-align: center" th:text="${error}"></p>
+    </div>
+
+    <form id="loginForm">
+        <input type="hidden" id="loginType" name="loginType" value="sms">
+
+        <div class="form-group">
+            <label for="phone">手机号</label>
+            <input th:value="${phone}" name="phone" type="tel" id="phone" class="form-control phone-input" placeholder="请输入手机号" maxlength="11" required>
+        </div>
+
+        <div class="form-group sms-form-group">
+            <label for="verificationCode">验证码</label>
+            <div>
+                <input name="verificationCode" type="text" id="verificationCode" class="form-control" placeholder="请输入验证码" maxlength="4" required>
+                <button type="button" id="getCodeBtn" class="get-code-btn" onclick="getcode()">获取验证码</button>
+            </div>
+        </div>
+
+        <div class="form-group password-form-group" style="display: none;">
+            <label for="password">密码</label>
+            <div class="input-wrapper">
+                <input name="password" type="password" id="password" class="form-control" placeholder="请输入密码" required>
+            </div>
+        </div>
+
+        <button type="button" id="loginBtn" class="login-btn" onclick="submitLogin()">登录</button>
+    </form>
+
+    <div class="footer">
+        <p>© 2026 雨曦商城 版权所有</p>
+    </div>
+</div>
+
+<script>
+    let currentLoginType = 'sms';
+    function submitLogin() {
+        const phone = document.getElementById('phone').value;
+        const loginType = document.getElementById('loginType').value;
+        const loginBtn = document.getElementById('loginBtn');
+
+        console.log('=== 开始登录 ===');
+        console.log('手机号:', phone);
+        console.log('登录类型:', loginType);
+
+        // 验证手机号
+        if (!phone || phone.length !== 11) {
+            alert('请输入正确的 11 位手机号');
+            return;
+        }
+
+        let formData = new URLSearchParams();
+        formData.append('phone', phone);
+        formData.append('loginType', loginType);
+
+        if (loginType === 'sms') {
+            const code = document.getElementById('verificationCode').value;
+            if (!code || code.length !== 4) {
+                alert('请输入 4 位验证码');
+                return;
+            }
+            formData.append('verificationCode', code);
+            console.log('验证码:', code);
+        } else {
+            const password = document.getElementById('password').value;
+            if (!password || password.length < 6) {
+                alert('密码长度不能少于 6 位');
+                return;
+            }
+            formData.append('password', password);
+            console.log('密码:', password);
+        }
+
+        // 禁用按钮防止重复提交
+        loginBtn.disabled = true;
+        loginBtn.innerHTML = '登录中...';
+
+        console.log('准备发送请求...');
+
+        fetch("/shop/login", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: formData.toString()
+        })
+            .then(response => {
+                console.log('响应状态:', response.status);
+
+                if (response.ok) {
+                    return response.text().then(html => {
+                        console.log('登录成功，准备跳转');
+                        window.location.href = '/shop/main';
+                    });
+                } else {
+                    return response.text().then(html => {
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const errorP = doc.querySelector('p[th\\:text="${error}"]');
+                        const errorMessage = errorP ? errorP.textContent : '登录失败，请重试';
+
+                        if (errorMessage && errorMessage.trim()) {
+                            alert(errorMessage);
+                        } else {
+                            alert('登录失败，请检查账号密码或验证码');
+                        }
+
+                        loginBtn.disabled = false;
+                        loginBtn.innerHTML = '登录';
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('网络错误:', error);
+                alert('网络错误，请稍后再试');
+                loginBtn.disabled = false;
+                loginBtn.innerHTML = '登录';
+            });
+    }
+
+    function switchLoginType(type) {
+        currentLoginType = type;
+        const smsForm = document.querySelector('.sms-form-group');
+        const passwordForm = document.querySelector('.password-form-group');
+        const smsBtn = document.getElementById('smsLoginBtn');
+        const passwordBtn = document.getElementById('passwordLoginBtn');
+        const loginTypeInput = document.getElementById('loginType');
+
+        if (type === 'sms') {
+            smsForm.style.display = 'block';
+            passwordForm.style.display = 'none';
+            smsBtn.classList.add('active');
+            passwordBtn.classList.remove('active');
+            loginTypeInput.value = 'sms';
+
+            document.getElementById('verificationCode').setAttribute('required', 'required');
+            document.getElementById('password').removeAttribute('required');
+        } else {
+            smsForm.style.display = 'none';
+            passwordForm.style.display = 'block';
+            passwordBtn.classList.add('active');
+            smsBtn.classList.remove('active');
+            loginTypeInput.value = 'password';
+
+            document.getElementById('password').setAttribute('required', 'required');
+            document.getElementById('verificationCode').removeAttribute('required');
+        }
+    }
+
+    function getcode() {
+        const getCodeBtn = document.getElementById('getCodeBtn');
+        let countdown = 60;
+
+        getCodeBtn.disabled = true;
+        getCodeBtn.innerHTML = `${countdown}秒后重发`;
+
+        const timer = setInterval(() => {
+            countdown--;
+            if (countdown > 0) {
+                getCodeBtn.innerHTML = `${countdown}秒后重发`;
+            } else {
+                clearInterval(timer);
+                getCodeBtn.disabled = false;
+                getCodeBtn.innerHTML = '获取验证码';
+            }
+        }, 1000);
+
+        const phone = document.getElementById('phone').value;
+
+        fetch("/shop/code", {
+            method: 'Post',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body : 'phone=' + encodeURIComponent(phone)
+        }).catch(error => {
+            console.error('Error:', error);
+            alert('验证码发送失败，请稍后再试');
+            window.location.href = '/shop/login';
+        })
+    }
+</script>
+</body>
+</html>

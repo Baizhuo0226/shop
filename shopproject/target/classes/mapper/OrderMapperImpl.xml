@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.example.yuxi_shop.mapper.OrderMapperImpl">
+    <update id="saveOrder">
+        insert into `order`(order_id,user_id,coupon_id,status)
+        values(#{couponOrder.order_id},#{couponOrder.user_id},#{couponOrder.coupon_id},#{couponOrder.status})
+    </update>
+    <select id="getCouponByUserId" resultType="com.example.yuxi_shop.domain.Order">
+        select * from `order` where user_id = #{user_id}
+    </select>
+</mapper>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.example.yuxi_shop.mapper.MapperInterface">
+    <update id="incrCartCount">
+        update user set cartCount=cartCount+1 where id=#{id}
+    </update>
+    <update id="incrOrderCount">
+        update user set orderCount=orderCount+1 where id= #{id}
+    </update>
+    <update id="decrCartCount">
+        update user set cartCount=cartCount-1 where id= #{id}
+    </update>
+    <update id="decrOrderCount">
+        update user set orderCount=orderCount-1 where id= #{id}
+    </update>
+    <select id="getUserById" resultType="com.example.yuxi_shop.domain.User">
+        select * from user where id=#{id}
+    </select>
+    <select id="getAllUsers" resultType="com.example.yuxi_shop.domain.User">
+        select * from user
+    </select>
+    <select id="getUserByName" resultType="com.example.yuxi_shop.domain.User">
+        selcect * from user where username=#{username}
+    </select>
+    <select id="getUserByPhone" resultType="com.example.yuxi_shop.domain.User">
+        select * from user where phonenumber= #{phonenumber}
+    </select>
+</mapper>

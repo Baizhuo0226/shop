@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" xmlns:C="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的信息 - 雨曦商城</title>
+    <link rel="stylesheet" href="/css/home.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+<!-- 顶部导航栏 -->
+<header class="header">
+    <div class="container">
+        <div class="logo">
+            <h1><i class="fas fa-user-circle"></i> 个人中心</h1>
+        </div>
+        <nav class="nav">
+            <button class="back-btn" onclick="goBack()">
+                <i class="fas fa-arrow-left"></i> 返回
+            </button>
+            <button class="logout-btn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> 退出
+            </button>
+        </nav>
+    </div>
+</header>
+
+<!-- 主要内容区域 -->
+<main class="main-content">
+    <div class="container">
+        <!-- 用户信息卡片 -->
+        <section class="profile-section">
+            <div class="profile-card">
+                <div class="avatar-section">
+                    <div class="avatar-container">
+                        <img id="avatarImg" src="C:\Users\16684\Pictures\preview.jpg" alt="头像" class="avatar">
+                        <div class="avatar-overlay" onclick="changeAvatar()">
+                            <i class="fas fa-camera"></i>
+                        </div>
+                    </div>
+                    <h2 class="username" th:text="${username} ?: '用户' + ${userPhone}">用户名</h2>
+                </div>
+
+                <div class="profile-stats">
+                    <div class="stat-item">
+                        <span class="stat-number" th:text="${orderCount}">0</span>
+                        <span class="stat-label">优惠券</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number" th:text="${cartCount}">0</span>
+                        <span class="stat-label">购物车</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 功能菜单 -->
+        <section class="menu-section">
+            <div class="menu-grid">
+                <div class="menu-item" onclick="viewOrders()">
+                    <div class="menu-icon">
+                        <i class="fas fa-receipt"></i>
+                    </div>
+                    <div class="menu-content">
+                        <h3>我的订单</h3>
+                        <p>查看历史订单和订单状态</p>
+                    </div>
+                    <div class="menu-arrow">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+
+                <div class="menu-item" onclick="viewCart()">
+                    <div class="menu-icon">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                    <div class="menu-content">
+                        <h3>购物车</h3>
+                        <p>管理购物车中的商品</p>
+                    </div>
+                    <div class="menu-arrow">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+
+                <div class="menu-item" onclick="viewCoupons()">
+                    <div class="menu-icon">
+                        <i class="fas fa-ticket-alt"></i>
+                    </div>
+                    <div class="menu-content">
+                        <h3>优惠券</h3>
+                        <p>查看可用的优惠券</p>
+                    </div>
+                    <div class="menu-arrow">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+
+                <div class="menu-item" onclick="viewAddress()">
+                    <div class="menu-icon">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </div>
+                    <div class="menu-content">
+                        <h3>收货地址</h3>
+                        <p>管理收货地址信息</p>
+                    </div>
+                    <div class="menu-arrow">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+
+                <div class="menu-item" onclick="viewSettings()">
+                    <div class="menu-icon">
+                        <i class="fas fa-cog"></i>
+                    </div>
+                    <div class="menu-content">
+                        <h3>设置</h3>
+                        <p>账户设置和隐私设置</p>
+                    </div>
+                    <div class="menu-arrow">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 最近订单 -->
+        <section class="recent-orders-section" th:if="${recentOrders != null and !recentOrders.empty}">
+            <h2>最近订单</h2>
+            <div class="orders-list">
+                <div class="order-item" th:each="order : ${recentOrders}">
+                    <div class="order-header">
+                        <span class="order-id" th:text="'订单号：' + ${order.id}">订单号：123456789</span>
+                        <span class="order-status" th:class="'status-' + ${order.status}"
+                              th:text="${order.statusText}">已完成</span>
+                    </div>
+                    <div class="order-content">
+                        <div class="order-shop" th:text="${order.shopName}">美味餐厅</div>
+                        <div class="order-amount">¥<span th:text="${order.amount}">88.00</span></div>
+                    </div>
+                    <div class="order-footer">
+                        <span class="order-time" th:text="${order.createTime}">2024-01-15 14:30</span>
+                        <button class="order-action" th:onclick="'viewOrderDetail(\'' + ${order.id} + '\')'">查看详情</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<!-- 底部 -->
+<footer class="footer">
+    <div class="container">
+        <p>© 2026 雨曦商城 版权所有</p>
+        <p>发现美好生活，享受品质服务</p>
+    </div>
+</footer>
+
+<script>
+    // 返回上一页
+    function goBack() {
+        window.history.back();
+    }
+
+    // 退出登录
+    function logout() {
+        if (confirm('确定要退出登录吗？')) {
+            fetch("/shop/logout", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            }).then(() => {
+                window.location.href = '/shop/login';
+            }).catch(error => {
+                console.error('退出失败:', error);
+            });
+        }
+    }
+
+    // 查看订单
+    function viewOrders() {
+        alert('跳转到订单页面');
+        // 这里可以跳转到订单列表页面
+        // window.location.href = '/shop/orders';
+    }
+
+    // 查看购物车
+    function viewCart() {
+        // alert('跳转到购物车页面');
+        // 这里可以跳转到购物车页面
+        window.location.href = '/shop/cart';
+    }
+
+    // 查看优惠券
+    function viewCoupons() {
+        // alert('跳转到优惠券页面');
+        window.location.href = '/shop/coupon';
+    }
+
+    // 查看地址
+    function viewAddress() {
+        alert('跳转到地址管理页面');
+        // window.location.href = '/shop/address';
+    }
+
+    // 查看设置
+    function viewSettings() {
+        alert('跳转到设置页面');
+        // window.location.href = '/shop/settings';
+    }
+
+    // 查看订单详情
+    function viewOrderDetail(orderId) {
+        alert('查看订单详情：' + orderId);
+        // window.location.href = '/shop/order/' + orderId;
+    }
+
+    // 更换头像
+    function changeAvatar() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('avatarImg').src = e.target.result;
+                    // 这里可以添加上传头像的逻辑
+                    alert('头像更换成功！');
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+        input.click();
+    }
+
+    // 页面加载完成后的一些初始化操作
+    document.addEventListener('DOMContentLoaded', function() {
+        // 可以在这里添加一些初始化逻辑
+        console.log('个人中心页面加载完成');
+    });
+</script>
+</body>
+</html>

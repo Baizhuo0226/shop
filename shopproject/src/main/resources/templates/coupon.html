@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的优惠券 - 雨曦商城</title>
+    <link rel="icon" href="/project.png">
+    <link rel="stylesheet" href="/css/coupon.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+<!-- 顶部导航栏 -->
+<header class="jd-header">
+    <div class="header-container">
+        <div class="header-left">
+            <button class="back-btn" onclick="goBack()">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h1 class="page-title">我的优惠券</h1>
+        </div>
+        <div class="header-right">
+            <span class="coupon-count-label">
+                <i class="fas fa-ticket-alt"></i> 可用：<span class="available-count" th:text="${count} ?: '0'">0</span> 张
+            </span>
+        </div>
+    </div>
+</header>
+
+<!-- 主要内容区域 -->
+<main class="main-content">
+    <div class="container">
+        <!-- 优惠券列表 -->
+        <div class="coupon-list" id="couponList">
+            <!-- 未使用的优惠券 -->
+            <div class="jd-coupon-card unused" th:each="coupon : ${coupons}"
+                 th:data-coupon-id="${coupon.coupon_id}"
+                 th:data-status="${coupon.status}">
+
+                <div class="coupon-main">
+                    <div class="coupon-left">
+                        <div class="coupon-amount">
+                            <span class="currency-symbol">¥</span>
+                            <span class="coupon-money" th:text="${coupon.money}">100</span>
+                            <span class="coupon-unit">元</span>
+                        </div>
+                        <div class="coupon-condition">
+                            <span th:if="${coupon.money >= 50}">满 100 元可用</span>
+                            <span th:if="${coupon.money >= 100}">满 200 元可用</span>
+                            <span th:if="${coupon.money < 50}">无门槛</span>
+                        </div>
+                    </div>
+
+                    <div class="coupon-divider"></div>
+
+                    <div class="coupon-right">
+                        <div class="coupon-info-section">
+                            <div class="coupon-shop-name" th:text="${coupon.shop_name} ?: '全场通用'">店铺名称</div>
+                            <div class="coupon-desc">
+                                <i class="fas fa-tag"></i>
+                                <span th:text="${coupon.money} + '元优惠券'">优惠券描述</span>
+                            </div>
+                            <div class="coupon-validity">
+                                <i class="far fa-clock"></i>
+                                <span th:text="'有效期至 ' + ${#temporals.format(coupon.end, 'yyyy.MM.dd')}">有效期至 2024.12.31</span>
+                            </div>
+                        </div>
+                        <div class="coupon-action-section">
+                            <button class="use-btn" onclick="useCoupon(this)" th:data-coupon-id="${coupon.coupon_id}">
+                                立即使用
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="coupon-corner-mark unused-mark">
+                    <span>可用</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 空状态 -->
+        <div class="empty-state" th:if="${coupons == null or #lists.isEmpty(coupons)}">
+            <div class="empty-icon">
+                <i class="fas fa-ticket-alt"></i>
+            </div>
+            <p class="empty-text">暂无优惠券</p>
+            <button class="goto-shop-btn" onclick="goToShop()">
+                <i class="fas fa-store"></i> 去逛逛
+            </button>
+        </div>
+    </div>
+</main>
+
+<!-- 底部 -->
+<footer class="jd-footer">
+    <div class="footer-container">
+        <p>© 2026 雨曦商城 版权所有</p>
+        <p>发现美好生活，享受品质服务</p>
+    </div>
+</footer>
+
+<script>
+    // 返回上一页
+    function goBack() {
+        window.local.href='/shop/home';
+    }
+
+    // 跳转到商铺页面
+    function goToShop() {
+        window.location.href = '/shop/main';
+    }
+
+    // 切换选项卡
+    function switchTab(tabElement) {
+        // 移除所有激活状态
+        document.querySelectorAll('.tab-item').forEach(tab => {
+            tab.classList.remove('active');
+        });
+
+        // 添加激活状态
+        tabElement.classList.add('active');
+
+        const status = tabElement.getAttribute('data-status');
+        filterCoupons(status);
+    }
+
+    // 筛选优惠券
+    function filterCoupons(status) {
+        const coupons = document.querySelectorAll('.jd-coupon-card');
+
+        coupons.forEach(coupon => {
+            const couponStatus = coupon.getAttribute('data-status');
+
+            if (status === 'all') {
+                coupon.style.display = 'block';
+            } else if (status === 'unused' && couponStatus === '0') {
+                coupon.style.display = 'block';
+            } else if (status === 'used' && couponStatus === '1') {
+                coupon.style.display = 'block';
+            } else if (status === 'expired' && (couponStatus === '2' || coupon.classList.contains('expired'))) {
+                coupon.style.display = 'block';
+            } else {
+                coupon.style.display = 'none';
+            }
+        });
+    }
+
+    // 使用优惠券
+    function useCoupon(button) {
+        const couponId = button.getAttribute('data-coupon-id');
+        const couponCard = button.closest('.jd-coupon-card');
+
+        // 显示确认对话框
+        if (confirm('确定要使用这张优惠券吗？')) {
+            // 发送请求到后端
+            fetch('/shop/useCoupon', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    coupon_id: couponId
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showSuccessToast('使用成功！', () => {
+                            // 更新优惠券状态
+                            updateCouponStatus(couponCard, 'used');
+                        });
+                    } else {
+                        showErrorToast(data.message || '使用失败，请重试');
+                        button.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showErrorToast('网络错误，请稍后重试');
+                    button.disabled = false;
+                });
+
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 使用中...';
+        }
+    }
+
+    // 更新优惠券状态（前端显示）
+    function updateCouponStatus(couponCard, newStatus) {
+        if (newStatus === 'used') {
+            // 更改卡片样式
+            couponCard.classList.remove('unused');
+            couponCard.classList.add('used');
+            couponCard.setAttribute('data-status', '1');
+
+            // 更新左侧显示
+            const conditionEl = couponCard.querySelector('.coupon-condition span');
+            if (conditionEl) {
+                conditionEl.textContent = '已使用';
+            }
+
+            // 更新右侧按钮
+            const actionSection = couponCard.querySelector('.coupon-action-section');
+            actionSection.innerHTML = '<span class="used-label">已使用</span>';
+
+            // 更新角标
+            const cornerMark = couponCard.querySelector('.coupon-corner-mark');
+            if (cornerMark) {
+                cornerMark.className = 'coupon-corner-mark used-mark';
+                cornerMark.innerHTML = '<i class="fas fa-check-circle"></i>';
+            }
+
+            // 更新有效期显示
+            const validityEl = couponCard.querySelector('.coupon-validity');
+            if (validityEl) {
+                validityEl.innerHTML = `
+                <i class="fas fa-check-circle"></i>
+                <span>刚刚使用</span>
+            `;
+            }
+
+            // 更新顶部计数
+            updateCouponCount(-1);
+        }
+    }
+
+    // 更新优惠券数量显示
+    function updateCouponCount(change) {
+        const countEl = document.querySelector('.available-count');
+        if (countEl) {
+            let currentCount = parseInt(countEl.textContent);
+            currentCount += change;
+            countEl.textContent = Math.max(0, currentCount);
+        }
+    }
+
+    // 显示成功提示
+    function showSuccessToast(message, callback) {
+        const toast = document.createElement('div');
+        toast.className = 'jd-toast success';
+        toast.innerHTML = `
+        <div class="toast-content">
+            <i class="fas fa-check-circle"></i>
+            <span>${message}</span>
+        </div>
+    `;
+
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.classList.add('show');
+        }, 10);
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => {
+                toast.remove();
+                if (callback) callback();
+            }, 300);
+        }, 2000);
+    }
+
+    // 显示错误提示
+    function showErrorToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'jd-toast error';
+        toast.innerHTML = `
+        <div class="toast-content">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>${message}</span>
+        </div>
+    `;
+
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.classList.add('show');
+        }, 10);
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => {
+                toast.remove();
+            }, 300);
+        }, 2000);
+    }
+
+    // 页面加载完成后的初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('优惠券页面加载完成');
+
+        // 检查是否有优惠券数据
+        const couponList = document.getElementById('couponList');
+        if (couponList && couponList.children.length === 0) {
+            // 如果没有优惠券，显示空状态
+            const emptyState = document.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.style.display = 'block';
+            }
+        }
+    });
+
+    // 添加 Toast 样式（动态添加到页面）
+    const style = document.createElement('style');
+    style.textContent = `
+    .jd-toast {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.8);
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 20px 30px;
+        border-radius: 12px;
+        z-index: 10000;
+        opacity: 0;
+        transition: all 0.3s ease;
+        backdrop-filter: blur(4px);
+    }
+
+    .jd-toast.show {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    .jd-toast.success .toast-content i {
+        color: #52c41a;
+    }
+
+    .jd-toast.error .toast-content i {
+        color: #ff4d4f;
+    }
+
+    .toast-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .toast-content i {
+        font-size: 32px;
+    }
+
+    .toast-content span {
+        font-size: 14px;
+    }
+`;
+    document.head.appendChild(style);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>雨曦商城 - 商铺首页</title>
+    <link rel="icon" href="/project.png">
+    <link rel="stylesheet" href="/css/mainshop.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+<header class="header">
+    <div class="container">
+        <div class="logo">
+            <h1><i class="fas fa-utensils"></i> 雨曦商城</h1>
+        </div>
+        <nav class="nav">
+            <span class="welcome">欢迎您，<span th:text="${username}"></span></span>
+            <button class="home-btn" onclick="window.location.href='/shop/chat'">
+                <i class="fas fa-robot"></i> 智能客服
+            </button>
+            <button class="logout-btn" onclick="logout()">退出</button>
+            <button class="home-btn" onclick="home()">我的</button>
+        </nav>
+    </div>
+</header>
+
+<main class="main-content">
+    <div class="container">
+        <section class="search-section">
+            <div class="search-box">
+                <input type="text" class="search-input" placeholder="搜索商铺、美食...">
+                <button class="search-btn">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </section>
+
+        <section class="category-section">
+            <h2>热门分类</h2>
+            <div class="category-grid">
+                <div class="category-item" onclick="selectCategory('美食')">
+                    <i class="fas fa-hamburger category-icon"></i>
+                    <span>美食</span>
+                </div>
+                <div class="category-item" onclick="selectCategory('咖啡厅')">
+                    <i class="fas fa-coffee category-icon"></i>
+                    <span>咖啡厅</span>
+                </div>
+                <div class="category-item" onclick="selectCategory('披萨')">
+                    <i class="fas fa-pizza-slice category-icon"></i>
+                    <span>披萨</span>
+                </div>
+                <div class="category-item" onclick="selectCategory('甜品')">
+                    <i class="fas fa-ice-cream category-icon"></i>
+                    <span>甜品</span>
+                </div>
+                <div class="category-item" onclick="selectCategory('酒吧')">
+                    <i class="fas fa-wine-bottle category-icon"></i>
+                    <span>酒吧</span>
+                </div>
+                <div class="category-item" onclick="selectCategory('购物')">
+                    <i class="fas fa-shopping-bag category-icon"></i>
+                    <span>购物</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="shops-section">
+            <h2>推荐商铺</h2>
+            <div class="shops-grid" id="shopsGrid">
+                <div class="shop-card" th:each="shop : ${shops}">
+                    <div class="shop-image">
+                        <button class="add-to-cart-btn" onclick="addToCart(this)" th:data-shop-id="${shop.shop_id}"
+                                th:data-shop-name="${shop.shop_name}" th:data-shop-average_price="${shop.average_price}">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <div class="shop-info">
+                        <h3 class="shop-name" th:text="${shop.shop_name}">商铺名称</h3>
+                        <div class="shop-rating">
+                            <span hidden="hidden" class="shop_id" id="shop_id" th:text="${shop.shop_id} ?: '0.0'">0.0</span>
+                        </div>
+                        <p class="shop-description" th:text="${shop.description}">商铺描述</p>
+                        <div class="shop-meta">
+                            <span><i class="fas fa-tag"></i> ¥<span th:text="${shop.average_price} ?: '0'"></span>/人</span>
+                        </div>
+                    </div>
+                    <div class="coupon-section" th:if="${shop.coupons != null}">
+                        <table class="coupon-table">
+                            <tr class="coupon-row" th:each="coupon : ${shop.coupons}"
+                                th:data-coupon-id="${coupon.coupon_id}"
+                                th:data-coupon-money="${coupon.money}">
+                                <td class="coupon-info">
+                                    <span class="coupon-title" th:text="${coupon.money} + '元券'">优惠券名称</span>
+                                    <span class="coupon-desc" th:text="'剩' + ${coupon.stock} + '张 | 有效期至' + ${#temporals.format(coupon.end, 'yyyy-MM-dd')}">剩 100 张</span>
+                                </td>
+                                <td class="coupon-action">
+                                    <button class="grab-btn" onclick="grabCouponFromButton(this)">
+                                        <i class="fas fa-bolt"></i> 抢购
+                                    </button>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="coupon-section" th:if="${shop.coupons == null}">
+                        <div style="text-align: center; padding: 15px; color: #999; font-size: 13px;">
+                            <i class="fas fa-ticket-alt" style="margin-bottom: 8px; display: block;"></i>
+                            暂无优惠券
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${#lists.isEmpty(shops)}" style="text-align: center; padding: 50px; color: #999;">
+                    <i class="fas fa-store-slash" style="font-size: 48px; margin-bottom: 20px;"></i>
+                    <p>暂无商铺数据</p>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <p>© 2026 雨曦商城 版权所有</p>
+        <p>发现美好生活，享受品质服务</p>
+    </div>
+</footer>
+
+<script>
+    function addToCart(button) {
+        const shop_id = parseInt(button.getAttribute('data-shop-id')) ;
+        const average_price = parseInt(button.getAttribute('data-shop-average_price')) ;
+        const shop_name = button.getAttribute('data-shop-name');
+        console.log(shop_id) ;
+        console.log(average_price) ;
+        const request = {
+            shop_id: shop_id,
+            average_price: average_price,
+            shop_name: shop_name
+        } ;
+        fetch("/shop/addToCart", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(request)
+        }).then(() => {
+            // 获取商铺名称
+            alert('已添加到购物车：' + shop_name);
+        }).catch(error => {
+            console.error('Error:', error);
+        });
+
+    }
+
+    function home() {
+        window.location.href = '/shop/home';
+    }
+
+    function logout() {
+        if (confirm('确定要退出登录吗？')) {
+            fetch("/shop/logout", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            }).then(() => {
+                window.location.href = '/shop/login';
+            }).catch(error => {
+                console.error('Error:', error);
+                window.location.href = '/shop/login';
+            });
+        }
+    }
+
+    function selectCategory(category) {
+        alert('您选择了：' + category);
+    }
+
+    function grabCouponFromButton(button) {
+        const couponRow = button.closest('.coupon-row');
+        const coupon_id = couponRow.getAttribute('data-coupon-id');
+        const money = couponRow.getAttribute('data-coupon-money');
+        const body = {
+            coupon_id: coupon_id,
+            money: money
+        }
+
+        if (!coupon_id) {
+            alert('优惠券信息不完整');
+            return;
+        }
+
+        if (confirm('确定要抢购这张' + money + '元券吗？')) {
+            fetch('/shop/orderCoupon', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(body)
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('领取成功！优惠券已放入您的账户');
+                    } else {
+                        alert(data.message || '领取失败，请重试');
+                    }
+                })
+        }
+    }
+
+    document.querySelector('.search-btn').addEventListener('click', function() {
+        const searchTerm = document.querySelector('.search-input').value;
+        if (searchTerm.trim()) {
+            alert('搜索：' + searchTerm);
+        } else {
+            alert('请输入搜索内容');
+        }
+    });
+
+    document.querySelector('.search-input').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            document.querySelector('.search-btn').click();
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('商铺首页加载完成');
+    });
+</script>
+</body>
+</html>
+

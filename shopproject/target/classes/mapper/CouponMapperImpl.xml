@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.example.yuxi_shop.mapper.CouponMapperImpl">
+    <insert id="addCoupon" parameterType="com.example.yuxi_shop.domain.Coupon">
+        INSERT INTO coupon (coupon_id, stock, `begin`, `end`, status, shop_id , `money` , shop_name)
+        VALUES (#{coupon.coupon_id}, #{coupon.stock}, #{coupon.begin}, #{coupon.end}, #{coupon.status}, #{coupon.shop_id} , #{coupon.money} , #{coupon.shop_name})
+    </insert>
+    <update id="declineCoupon">
+        update coupon set stock = stock - 1 where coupon_id = #{coupon_id} and stock > 0
+    </update>
+    <select id="getCouponById" resultType="com.example.yuxi_shop.domain.Coupon">
+        select * from coupon where coupon_id = #{coupon_id}
+    </select>
+</mapper>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.example.yuxi_shop.mapper.ShopMapperImpl">
+    <select id="getAllShop" resultType="com.example.yuxi_shop.domain.Shop">
+        select * from shop
+    </select>
+    <select id="getCouponByShopId" resultType="com.example.yuxi_shop.domain.Coupon">
+        select * from coupon where shop_id= #{shop_id}
+    </select>
+</mapper>
