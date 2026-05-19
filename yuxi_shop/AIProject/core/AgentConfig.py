@@ -8,6 +8,7 @@ from langchain_chroma import Chroma
 from langchain_community.embeddings import DashScopeEmbeddings
 from langchain_community.document_loaders import CSVLoader
 from services.GetShopResourceService import getAllShops, getLogisticsInfo
+from config.BasicConfig import basic_resource
 
 
 class MyAgent:
@@ -17,8 +18,8 @@ class MyAgent:
 
         # 初始化 LLM
         self.model = ChatOpenAI(
-            api_key=os.getenv("DEEPSEEK_API_KEY"),
-            base_url="https://api.deepseek.com",
+            api_key=basic_resource.deepseek_api_key,
+            base_url=basic_resource.api_base_url,
             model="deepseek-chat",
             temperature=0.2,
         )
@@ -28,7 +29,7 @@ class MyAgent:
 
         # 初始化向量库
         self.vector_store = Chroma(
-            embedding_function=DashScopeEmbeddings(),
+            embedding_function=DashScopeEmbeddings(dashscope_api_key=basic_resource.dashscope_api_key),
             persist_directory=os.path.join(base_dir, "resources", "chroma_db"),
             collection_name="shop_agent",
         )

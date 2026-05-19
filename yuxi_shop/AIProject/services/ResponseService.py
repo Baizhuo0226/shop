@@ -3,6 +3,8 @@ from langchain_chroma import Chroma
 from langchain_community.embeddings import DashScopeEmbeddings
 import os
 import redis
+from config.BasicConfig import basic_resource
+
 class ResponseService:
     def __init__(self) :
         self.redis_pool = redis.ConnectionPool(
@@ -16,7 +18,7 @@ class ResponseService:
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
         vector_store = Chroma(
-            embedding_function=DashScopeEmbeddings(),
+            embedding_function=DashScopeEmbeddings(dashscope_api_key=basic_resource.dashscope_api_key),
             persist_directory=os.path.join(base_dir, "resources", "chroma_db"),
             collection_name="problems",
         )
