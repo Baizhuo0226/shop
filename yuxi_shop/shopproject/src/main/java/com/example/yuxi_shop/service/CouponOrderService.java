@@ -1,10 +1,7 @@
 package com.example.yuxi_shop.service;
 
 import cn.hutool.core.bean.BeanUtil;
-import com.alibaba.csp.sentinel.annotation.SentinelResource;
-import com.example.yuxi_shop.domain.Coupon;
 import com.example.yuxi_shop.domain.CouponOrder;
-import com.example.yuxi_shop.domain.User;
 import com.example.yuxi_shop.mapper.CouponMapperImpl;
 import com.example.yuxi_shop.mapper.MapperInterface;
 import com.example.yuxi_shop.mapper.OrderMapperImpl;
@@ -91,21 +88,22 @@ public class CouponOrderService {
                             StreamOffset.create(STREAM_NAME, ReadOffset.lastConsumed())
                     );
                     if (read == null || read.isEmpty()) {
-                        continue ;
+                        continue;
                     }
                     MapRecord<String, Object, Object> record = read.get(0);
                     Map<Object, Object> values = record.getValue();
                     CouponOrder couponOrder = BeanUtil.fillBeanWithMap(values, new CouponOrder(), true);
                     log.info(couponOrder);
-                    createCouponOrder(couponOrder) ;
+                    createCouponOrder(couponOrder);
                     // 确认消息
-                    stringRedisTemplate.opsForStream().acknowledge(STREAM_NAME, "g1" ,record.getId());
+                    stringRedisTemplate.opsForStream().acknowledge(STREAM_NAME, "g1", record.getId());
                 } catch (Exception e) {
                     pendingSolve();
                     log.info("处理失败：{}", e.getMessage());
                 }
             }
         }
+
         private void pendingSolve() {
             while (running.get()) {
                 try {
@@ -116,20 +114,19 @@ public class CouponOrderService {
                             StreamOffset.create(STREAM_NAME, ReadOffset.from("0"))
                     );
                     if (read == null || read.isEmpty()) {
-                        break ;
+                        break;
                     }
                     MapRecord<String, Object, Object> record = read.get(0);
                     Map<Object, Object> values = record.getValue();
                     CouponOrder couponOrder = BeanUtil.fillBeanWithMap(values, new CouponOrder(), true);
-                    createCouponOrder(couponOrder) ;
-                    stringRedisTemplate.opsForStream().acknowledge(STREAM_NAME, "g1" ,record.getId());
+                    createCouponOrder(couponOrder);
+                    stringRedisTemplate.opsForStream().acknowledge(STREAM_NAME, "g1", record.getId());
                 } catch (Exception e) {
                     log.info("处理失败：{}", e.getMessage());
                 }
             }
         }
     }
-    @SentinelResource(value = "orderCoupon" , fallback = "orderCouponFallback")
     @Transactional
     public boolean orderCoupon(long coupon_id) {
         long order_id = redisIdService.getNextId("order");
@@ -138,16 +135,11 @@ public class CouponOrderService {
                 Long.toString(order_id),
                 Long.toString(UserHandler.getUser().getId()),
                 Long.toString(coupon_id));
-        int r = result.intValue() ;
+        int r = result.intValue();
         log.info(r);
         return r == 0;
     }
-    public boolean orderCouponFallback(long coupon_id , Throwable e) {
-        log.error("降级处理:{}" , e.getMessage());
-        return false ;
-    }
 
-    @SentinelResource(value = "createCouponOrder" , fallback = "createCouponOrderFallback")
     @Transactional
     public void createCouponOrder(CouponOrder couponOrder) {
         RLock lock = redissonClient.getLock("coupon:" + couponOrder.getCoupon_id());
@@ -171,9 +163,6 @@ public class CouponOrderService {
         }
     }
 
-    public void createCouponOrderFallback(CouponOrder couponOrder , Throwable e) {
-        log.error("降级处理:{}" , e.getMessage());
-    }
 
 //    @Transactional
 //    public boolean orderCoupon(long coupon_id) {

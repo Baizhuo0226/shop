@@ -5,7 +5,6 @@ import com.example.yuxi_shop.dto.UserDTO;
 import com.example.yuxi_shop.mapper.CartImpl;
 import com.example.yuxi_shop.service.UserHandler;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +25,7 @@ public class CartController {
         }
         List<Cart> carts = cartImpl.getCartByUserId(user.getId());
         model.addAttribute("carts" , carts) ;
+        model.addAttribute("username" , user.getUsername()) ;
         return "cart";
     }
 }

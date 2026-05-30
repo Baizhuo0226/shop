@@ -13,13 +13,13 @@
 <header class="header">
     <div class="container">
         <div class="logo">
-            <h1><i class="fas fa-shopping-cart"></i> 我的购物车</h1>
+            <h1><i class="fas fa-shopping-bag"></i> 雨曦商城</h1>
         </div>
         <nav class="nav">
-            <button class="back-btn" onclick="goBack()">
-                <i class="fas fa-arrow-left"></i> 返回
-            </button>
             <span class="welcome" th:text="'欢迎您，' + ${username}"></span>
+            <button class="back-btn" onclick="goBack()">
+                <i class="fas fa-arrow-left"></i> 返回首页
+            </button>
         </nav>
     </div>
 </header>
